@@ -2,7 +2,7 @@
 
 <div align="center">
   <a href="https://splitapp-rnjo.onrender.com/">
-    <img src="https://github.com/tuzup/SplitApp/blob/master/client/public/static/logo.png?raw=true" alt="Logo" width="80" height="80">
+    <img src="client/public/static/logo.png" alt="Logo" width="80" height="80">
   </a>
 
   <h2 align="center">SplitApp</h2>
@@ -10,18 +10,11 @@
   <p align="center">
     Build with the MERN stack (MongoDB, Express, React and NodeJS).
     <br />
-    <a href="https://github.com/tuzup/SplitApp/"><strong>Explore the docs »</strong></a>
-    <br />
-    <br />
     <a href="https://splitapp-rnjo.onrender.com/">View Demo</a>
-    ·
-    <a href="https://github.com/tuzup/SplitApp/issues">Report Bug</a>
-    ·
-    <a href="https://github.com/tuzup/SplitApp/issues">Request Feature</a>
   </p>
 </div>
 
-![SplitApp](https://raw.githubusercontent.com/tuzup/SplitApp/master/Screenshots/dashboard-main-transparent.png)
+![SplitApp](Screenshots/dashboard-main-transparent.png)
 
 ## MERN Stack Group Expense Splitting Application
 
@@ -36,16 +29,17 @@
 
 
 ## Introduction
-This is a side project I've been working on. A full stack expense spliting app - splitwise clone made using the MERN stack (MongoDB, Express, React & Nodejs), specially designed to split group expense between friends. With this application, you can add your expense details and get an whole expense analytics feature - Group Balance, Monthly amount spend, Catagory wise expense spending graph etc... Jump right off the [Live App](https://splitapp-rnjo.onrender.com/) and start adding your expenses or download the entire [Source code](https://github.com/tuzup/SplitApp/) and run it on your server. This project is something I've been working on in my free time so I cannot be sure that everything will work out correctly. But I'll appreciate you if can report any issue.
+SplitApp is a full-stack group expense splitting application built with the MERN stack. Track shared expenses, balances, settlements, and spending analytics across your groups. The app is maintained by Mohit Singal.
 
-![Features](https://raw.githubusercontent.com/tuzup/SplitApp/master/Screenshots/combined-screenshot.png)
+![Features](Screenshots/combined-screenshot.png)
 
 ## Key Features
 - Create user groups and track group expense 
 - Keep track of shared expenses and settle your corresponding balances in a convenient and personalized way. 
 - Get Analytical graphs to understand your expenditure trend 
 - Multiple user registration.
-- Authentication using JSON web token (JWT) 
+- JWT authentication and email verification
+- Stripe Connect settlements and SMTP email notifications
 
 
 ## Technologies used
@@ -67,12 +61,15 @@ This project was created using the following technologies.
 - Mongoose
 - JWT (For authentication)
 - bcryptjs (for data encryption)
+- Stripe Connect
+- Nodemailer (SMTP email delivery)
 
 #### Database
 MongoDB (MongoDB Atlas)
 
 ## Configuration and Setup
-In order to run this project locally, simply fork and clone the repository or download as zip and unzip on your machine. 
+To run this project locally, open the project directory in your editor and install the backend and client dependencies.
+Use Node.js 20 or newer for the backend and integration dependencies.
 - Open the project in your prefered code editor.
 - Go to terminal -> New terminal (If you are using VS code)
 - Split your terminal into two (run the client on one terminal and the server on the other terminal)
@@ -85,20 +82,27 @@ $ npm install (to install client-side dependencies)
 $ npm start (to start the client)
 ```
 
-For setting up backend (root directory) 
-- create a .env file in the root of your directory.
-- Supply the following credentials
+For backend setup, copy `.env.example` to `.env` in the repository root and fill in the values:
 
 ```
 PORT=3001
-MONGODB_URI=
-ACCESS_TOKEN_SECRET=
-
+MONGODB_URI=<your MongoDB connection string>
+ACCESS_TOKEN_SECRET=<a long random secret>
+APP_BASE_URL=http://localhost:3000
+SMTP_HOST=<your SMTP host>
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=<your SMTP username>
+SMTP_PASSWORD=<your SMTP password>
+SMTP_FROM=<verified sender address>
+STRIPE_SECRET_KEY=<Stripe test secret key>
+STRIPE_WEBHOOK_SECRET=<Stripe webhook signing secret>
+STRIPE_ACCOUNT_COUNTRY=<two-letter country code>
 ```
 
-Please follow [This tutorial](https://dev.to/dalalrohit/how-to-connect-to-mongodb-atlas-using-node-js-k9i) to create your mongoDB connection url, which you'll use as your MONGODB_URI
+Use an Atlas database user and allow-list your development IP address for MongoDB access. Use a test-mode Stripe key while developing. Set `STRIPE_ACCOUNT_COUNTRY` to the country where your Stripe platform is registered. Enable Stripe Connect and configure the webhook endpoint as `/api/payments/v1/webhook`; listen locally with the Stripe CLI forwarding to `http://localhost:3001/api/payments/v1/webhook`. The app uses `APP_BASE_URL` for email, onboarding, and Checkout return links. Each settlement recipient must complete Stripe payout onboarding from their profile before they can receive a payment. These destination charges have no application fee; the platform account is responsible for Stripe processing fees and disputes.
 
-Provide some random key in ACCESS_TOKEN_SECRET or you could generate one using node enter the below command in the terminal to genrate a random secret key 
+Set the SMTP variables to credentials from your mail provider. Do not commit `.env` or paste its values into chats or issue reports. Generate a random token secret with:
 
 ```
 node -e "console.log(require('crypto').randomBytes(256).toString('base64'));"
@@ -111,10 +115,6 @@ $ npm install (to install server-side dependencies)
 & npm start (to start the server)
 ```
 
-## Comment
-I intend to keep adding more features to this application, so if you like it, please give it a star, that will encourage me to 
-to keep improving the project.
-
 ## License
 
 This project is MIT licensed.
@@ -126,3 +126,4 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+# split_appp
