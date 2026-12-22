@@ -1,10 +1,8 @@
-import { Grid, Typography } from '@mui/material';
+import { Alert, Grid, Typography } from '@mui/material';
 import { Box } from '@mui/system';
 import React, { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { getGroupSettleService } from '../../../services/groupServices';
-import useResponsive from '../../../theme/hooks/useResponsive';
-
 import AlertBanner from '../../AlertBanner';
 import Iconify from '../../Iconify';
 import Loading from '../../loading'
@@ -14,18 +12,14 @@ import UserBalanceChart from './userBalanceChart';
 
 export const GroupSettlements = ({ currencyType }) => {
     const params = useParams();
-    const [noSettle, setNoSettle] = useState(true)
+    const [searchParams] = useSearchParams()
+    const paymentStatus = searchParams.get('payment')
     const [alert, setAlert] = useState(false)
     const [alertMessage, setAlertMessage] = useState()
     const [loading, setLoading] = useState(true)
     const [groupSettlement, setGroupSettlemet] = useState()
-    const [reload, setReload] = useState(false)
-
-
-    const mdUp = useResponsive('up', 'md');
     useEffect(() => {
         const getGroupSettlement = async () => {
-            setReload(false)
             setLoading(true)
             const groupIdJson = {
                 id: params.groupId
@@ -35,20 +29,29 @@ export const GroupSettlements = ({ currencyType }) => {
             setLoading(false)
         }
         getGroupSettlement()
-    }, [reload])
+    }, [params.groupId])
+
+    const hasSettlements = groupSettlement?.some((settlement) => settlement[2] > 0)
 
     return (
         <>
             {loading ? <Loading /> :
                 <Box sx={{ pb: 3 }}>
                     <AlertBanner showAlert={alert} alertMessage={alertMessage} severity='error' />
+                    {paymentStatus === 'success' && (
+                        <Alert severity="info" sx={{ mb: 2 }}>
+                            Stripe returned you from checkout. The balance updates after payment confirmation.
+                        </Alert>
+                    )}
+                    {paymentStatus === 'cancelled' && (
+                        <Alert severity="info" sx={{ mb: 2 }}>The payment was cancelled; the balance has not changed.</Alert>
+                    )}
                     <Grid container spacing={2}>
                     {groupSettlement?.map((mySettle, index) => (
                         <>
                             {mySettle[2] > 0 &&
                                 <Grid item xs={12} md={6} key={index}>
-                                    {noSettle && setNoSettle(false)}
-                                    <SettlementCard  mySettle={mySettle} currencyType={currencyType} setReload={setReload}/> 
+                                    <SettlementCard mySettle={mySettle} currencyType={currencyType}/>
                                 </Grid>
                             }
                             </>
@@ -56,7 +59,7 @@ export const GroupSettlements = ({ currencyType }) => {
                     ))}
                     </Grid>
 
-                    {noSettle ?
+                    {!hasSettlements ?
                         <Grid container
                         direction="column"
                         style={{ 

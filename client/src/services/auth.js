@@ -9,25 +9,29 @@ export const login = async (formData, setShowAlert, setAlertMessage) => {
         return data
     }catch(err){
         setShowAlert(true)
-        err.response.status === 400 || err.response.status === 401 
-        ? setAlertMessage(err.response.data.message) : setAlertMessage("Oops! Something went worng")
+        setAlertMessage(err.response?.data?.message || "Oops! Something went worng")
         return false
     }
 }
 
 export const register = async (formData, setShowAlert, setAlertMessage) => {
     try{
-        //registering user to the DB
         const {data} = await api.register(formData)
-        login(formData, setShowAlert, setAlertMessage)
+        setShowAlert(true)
+        setAlertMessage(data.message)
         return data
     }catch(err){
         setShowAlert(true)
-        err.response.status === 400 || err.response.status === 401
-        ? setAlertMessage(err.response.data.message) : setAlertMessage("Oops! Something went worng")
+        setAlertMessage(err.response?.data?.message || "Oops! Something went worng")
         return false
     }
 }
+
+export const verifyEmail = (formData) => api.verifyEmail(formData)
+
+export const requestPasswordReset = (formData) => api.requestPasswordReset(formData)
+
+export const resetPassword = (formData) => api.resetPassword(formData)
 
 export const logout = () =>{
     localStorage.removeItem("profile");
@@ -48,11 +52,17 @@ export const getUser = async (formData, setShowAlert, setAlertMessage) => {
     }
 }
 
-export const getEmailList = async () => {
+export const getEmailList = async (setShowAlert, setAlertMessage) => {
     try{
         const data = await api.getEmailList()
         return data 
     }catch(err){
+        if (setShowAlert && setAlertMessage) {
+            setShowAlert(true)
+            setAlertMessage(err.response?.status === 403 || err.response?.status === 401
+                ? 'Your session may have expired. Please sign out and sign in again.'
+                : 'Could not load group members. Check the server connection and try again.')
+        }
         return null 
     }
 }

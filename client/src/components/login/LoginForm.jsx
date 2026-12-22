@@ -2,11 +2,13 @@ import * as Yup from 'yup';
 import { useState } from 'react';
 import { useFormik, Form, FormikProvider } from 'formik';
 // material
-import {  Stack,  TextField, IconButton, InputAdornment,  Snackbar, Alert } from '@mui/material';
+import {  Stack,  TextField, IconButton, InputAdornment,  Snackbar, Alert, Link, Button } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
 import { LoadingButton } from '@mui/lab';
 // component
 import Iconify from '../Iconify';
 import { login } from '../../services/auth';
+import { resendVerification } from '../../api';
 
 import useResponsive from '../../theme/hooks/useResponsive';
 
@@ -17,6 +19,7 @@ export default function LoginForm() {
 
   const [showAlert, setShowAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState(" ");
+  const [verificationMessage, setVerificationMessage] = useState('');
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -44,6 +47,15 @@ export default function LoginForm() {
   const handleShowPassword = () => {
     setShowPassword((show) => !show);
   };
+
+  const handleResendVerification = async () => {
+    try {
+      const { data } = await resendVerification({ emailId: values.emailId })
+      setVerificationMessage(data.message)
+    } catch (error) {
+      setVerificationMessage(error.response?.data?.message || 'Unable to send a verification email.')
+    }
+  }
 
   return (
     <>
@@ -98,6 +110,15 @@ export default function LoginForm() {
           <LoadingButton fullWidth size="large" type="submit" variant="contained" loading={isSubmitting}>
             Login
           </LoadingButton>
+          <Link component={RouterLink} to="/forgot-password" variant="body2" align="right">
+            Forgot password?
+          </Link>
+          {showAlert && alertMessage.toLowerCase().includes('verify') && (
+            <Button onClick={handleResendVerification} disabled={!values.emailId}>
+              Resend verification email
+            </Button>
+          )}
+          {verificationMessage && <Alert severity="info">{verificationMessage}</Alert>}
           </Stack>
         </Form>
       </FormikProvider></>

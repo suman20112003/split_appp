@@ -22,6 +22,9 @@ import { ViewExpense } from './components/expense/viewExpense';
 import EditExpense from './components/expense/editExpense';
 import { EditGroup } from './components/groups/editGroup';
 import About from './components/about';
+import VerifyEmail from './components/auth/VerifyEmail';
+import ForgotPassword from './components/auth/ForgotPassword';
+import ResetPassword from './components/auth/ResetPassword';
 
 
 export default function Router() {
@@ -58,6 +61,9 @@ export default function Router() {
         children: [
             {path: '', element: <Login/>},
             {path: configData.REGISTER_URL, element: <Register/> },
+            {path: 'verify-email', element: <VerifyEmail/>},
+            {path: 'forgot-password', element: <ForgotPassword/>},
+            {path: 'reset-password', element: <ResetPassword/>},
             {path: configData.USER_DELETED_URL, element: <PageUserDeleted/>},
             {path:configData.ABOUT_URL,element: <About/>}
         ]

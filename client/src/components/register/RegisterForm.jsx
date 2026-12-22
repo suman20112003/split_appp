@@ -17,6 +17,7 @@ export default function RegisterForm() {
 
   const [showAlert, setShowAlert] = useState(false);
   const [alertMessage, setAlertMessage] = useState(" ");
+  const [registrationComplete, setRegistrationComplete] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
 
@@ -37,9 +38,11 @@ export default function RegisterForm() {
     },
     validationSchema: RegisterSchema,
     onSubmit: async () => {
+      setRegistrationComplete(false)
       //User Register Service call - Upon success user is redirected to dashboard 
       //Register fail snackbar displays error
-      await register(values, setShowAlert, setAlertMessage)
+      const response = await register(values, setShowAlert, setAlertMessage)
+      setRegistrationComplete(Boolean(response))
     },
   });
 
@@ -56,7 +59,7 @@ export default function RegisterForm() {
       open={showAlert}
       autoHideDuration={6000}
        >
-         <Alert severity="error" sx={{ width: '100%' }}>
+         <Alert severity={registrationComplete ? 'success' : 'error'} sx={{ width: '100%' }}>
          {alertMessage}
         </Alert>
       </Snackbar>
@@ -65,7 +68,7 @@ export default function RegisterForm() {
         <Form autoComplete="off" noValidate onSubmit={handleSubmit}>
           <Stack spacing={3}>
             {smUp && showAlert && (
-              <Alert severity="error" sx={{ width: '100%' }}>
+              <Alert severity={registrationComplete ? 'success' : 'error'} sx={{ width: '100%' }}>
               {alertMessage}
              </Alert>
             )}

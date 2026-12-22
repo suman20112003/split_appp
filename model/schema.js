@@ -34,6 +34,30 @@ const User = new mongoose.Schema({
     },
     favGroup: {
         type: Array
+    },
+    emailVerified: {
+        type: Boolean,
+        default: true
+    },
+    emailVerificationTokenHash: {
+        type: String,
+        select: false
+    },
+    emailVerificationExpiresAt: {
+        type: Date,
+        select: false
+    },
+    passwordResetTokenHash: {
+        type: String,
+        select: false
+    },
+    passwordResetExpiresAt: {
+        type: Date,
+        select: false
+    },
+    stripeAccountId: {
+        type: String,
+        select: false
     }
 })
 
@@ -135,8 +159,20 @@ const Settlement = new mongoose.Schema({
     settleAmount:{
         type:Number, 
         required: true
-    }
-})
+    },
+    status: {
+        type: String,
+        enum: ['pending', 'completed', 'failed'],
+        default: 'completed'
+    },
+    stripeCheckoutSessionId: String,
+    stripePaymentIntentId: String
+}, { timestamps: true })
+
+Settlement.index(
+    { groupId: 1, settleFrom: 1, settleTo: 1 },
+    { unique: true, partialFilterExpression: { status: 'pending' } }
+)
 
 module.exports.Expense = mongoose.model('expense', Expense)
 module.exports.User = mongoose.model('user', User)

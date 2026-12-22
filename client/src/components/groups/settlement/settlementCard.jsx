@@ -1,6 +1,5 @@
-import { Avatar, Button, Grid, Modal, Stack, Typography } from "@mui/material"
+import { Avatar, Button, Modal, Stack, Typography } from "@mui/material"
 import { Box } from "@mui/system"
-import Iconify from "../../Iconify"
 import useResponsive from '../../../theme/hooks/useResponsive';
 import { convertToCurrency, currencyFind } from '../../../utils/helper';
 import BalanceSettlement from "./balanceSettlement";
@@ -22,10 +21,14 @@ const style = {
     borderRadius: 1
 };
 
-const SettlementCard = ({ mySettle, currencyType, setReload}) => {
+const SettlementCard = ({ mySettle, currencyType}) => {
     const xsUp = useResponsive('up', 'sm');
     const [open, setOpen] = useState(false);
-    const handleOpen = () => setOpen(true);
+    const profile = JSON.parse(localStorage.getItem('profile') || 'null');
+    const isPayer = profile?.emailId === mySettle[0];
+    const handleOpen = () => {
+        if (isPayer) setOpen(true);
+    };
     const handleClose = () =>  setOpen(false)
 
     return (
@@ -79,14 +82,16 @@ const SettlementCard = ({ mySettle, currencyType, setReload}) => {
             </Typography>
             </Stack>}
 
-            <Button onClick={handleOpen}>Settle</Button>
+            <Button onClick={handleOpen} disabled={!isPayer}>
+                {isPayer ? 'Pay' : 'Waiting for payer'}
+            </Button>
 
             <Modal
                 open={open}
                 onClose={handleClose}
             >
                 <Box sx={style} width={xsUp ? '50%' : '90%'}>
-                    <BalanceSettlement currencyType={currencyType} settleTo={mySettle[1]} settleFrom={mySettle[0]} amount={mySettle[2]} handleClose={handleClose} setReload={setReload} />
+                    <BalanceSettlement currencyType={currencyType} settleTo={mySettle[1]} amount={mySettle[2]} handleClose={handleClose} />
                 </Box>
             </Modal>
         </Stack>

@@ -3,6 +3,20 @@ const bcrypt = require('bcryptjs')
 const validator = require('../helper/validation')
 const logger = require('../helper/logger')
 const apiAuth = require('../helper/apiAuthentication')
+const { createActionToken, getAppUrl, hashActionToken, sendEmail } = require('../helper/emailService')
+
+const sendVerificationEmail = async (user) => {
+    const { token, tokenHash } = createActionToken()
+    user.emailVerificationTokenHash = tokenHash
+    user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    await user.save()
+
+    await sendEmail({
+        to: user.emailId,
+        subject: 'Verify your SplitApp email',
+        text: `Hello ${user.firstName},\n\nVerify your email address by opening this link within 24 hours:\n${getAppUrl(`/verify-email?token=${encodeURIComponent(token)}`)}`
+    })
+}
 
 /*
 User Registeration function
@@ -25,7 +39,13 @@ exports.userReg = async (req, res) => {
             throw err
         } else {
             //Accepts the inputs and create user model form req.body
-            var newUser = new model.User(req.body)
+            var newUser = new model.User({
+                firstName: req.body.firstName,
+                lastName: req.body.lastName,
+                emailId: req.body.emailId,
+                password: req.body.password,
+                emailVerified: false
+            })
             //Performing validations
             if (validator.emailValidation(newUser.emailId) &&
                 validator.passwordValidation(newUser.password) &&
@@ -34,12 +54,20 @@ exports.userReg = async (req, res) => {
                 const salt = await bcrypt.genSalt(10);
                 newUser.password = await bcrypt.hash(newUser.password, salt)
 
-                //storing user details in DB
-                var id = await model.User.create(newUser)
-                res.status(200).json({
-                    status: "Success",
-                    message: "User Registeration Success",
-                    userId: id.id
+                await newUser.save()
+                try {
+                    await sendVerificationEmail(newUser)
+                } catch (emailError) {
+                    logger.error(`Registration verification email failed | message: ${emailError.message}`)
+                    return res.status(503).json({
+                        status: 'PartialSuccess',
+                        message: 'Your account was created, but the verification email could not be sent. Please request another email.'
+                    })
+                }
+                res.status(201).json({
+                    status: 'Success',
+                    message: 'Account created. Check your email to verify it before signing in.',
+                    userId: newUser.id
                 })
             }
         }
@@ -67,6 +95,11 @@ exports.userLogin = async (req, res) => {
             err.status = 401
             throw err
         }
+        if (user.emailVerified === false) {
+            var verificationError = new Error('Please verify your email before signing in.')
+            verificationError.status = 403
+            throw verificationError
+        }
 
         //validating password using bcrypt
         const validCred = await bcrypt.compare(req.body.password, user.password)
@@ -91,6 +124,114 @@ exports.userLogin = async (req, res) => {
         res.status(err.status || 500).json({
             message: err.message
         })
+    }
+}
+
+exports.verifyEmail = async (req, res) => {
+    try {
+        validator.notNull(req.body.token)
+        const user = await model.User.findOneAndUpdate({
+            emailVerificationTokenHash: hashActionToken(req.body.token),
+            emailVerificationExpiresAt: { $gt: new Date() },
+            emailVerified: false
+        }, {
+            $set: { emailVerified: true },
+            $unset: {
+                emailVerificationTokenHash: 1,
+                emailVerificationExpiresAt: 1
+            }
+        }, { new: true })
+        if (!user) {
+            const err = new Error('This verification link is invalid or has expired.')
+            err.status = 400
+            throw err
+        }
+        res.status(200).json({ status: 'Success', message: 'Email verified. You can now sign in.' })
+    } catch (err) {
+        logger.error(`URL : ${req.originalUrl} | status : ${err.status} | message: ${err.message}`)
+        res.status(err.status || 500).json({ message: err.message })
+    }
+}
+
+exports.resendVerificationEmail = async (req, res) => {
+    try {
+        validator.emailValidation(req.body.emailId)
+        const user = await model.User.findOne({ emailId: req.body.emailId })
+        if (user && user.emailVerified === false) {
+            await sendVerificationEmail(user)
+        }
+        res.status(200).json({
+            status: 'Success',
+            message: 'If the account needs verification, a new email has been sent.'
+        })
+    } catch (err) {
+        logger.error(`URL : ${req.originalUrl} | status : ${err.status} | message: ${err.message}`)
+        res.status(err.status || 500).json({ message: err.message })
+    }
+}
+
+exports.requestPasswordReset = async (req, res) => {
+    try {
+        validator.emailValidation(req.body.emailId)
+        const user = await model.User.findOne({ emailId: req.body.emailId })
+        if (user) {
+            const { token, tokenHash } = createActionToken()
+            user.passwordResetTokenHash = tokenHash
+            user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000)
+            await user.save()
+            await sendEmail({
+                to: user.emailId,
+                subject: 'Reset your SplitApp password',
+                text: `Hello ${user.firstName},\n\nReset your password within 30 minutes using this link:\n${getAppUrl(`/reset-password?token=${encodeURIComponent(token)}`)}`
+            })
+        }
+        res.status(200).json({
+            status: 'Success',
+            message: 'If an account exists for that email, a password reset link has been sent.'
+        })
+    } catch (err) {
+        logger.error(`URL : ${req.originalUrl} | status : ${err.status} | message: ${err.message}`)
+        res.status(err.status || 500).json({ message: err.message })
+    }
+}
+
+exports.resetPassword = async (req, res) => {
+    try {
+        validator.notNull(req.body.token)
+        validator.passwordValidation(req.body.newPassword)
+        const user = await model.User.findOneAndUpdate({
+            passwordResetTokenHash: hashActionToken(req.body.token),
+            passwordResetExpiresAt: { $gt: new Date() }
+        }, {
+            $set: { password: await bcrypt.hash(req.body.newPassword, await bcrypt.genSalt(10)) },
+            $unset: {
+                passwordResetTokenHash: 1,
+                passwordResetExpiresAt: 1
+            }
+        }, { new: true })
+        if (!user) {
+            const err = new Error('This password reset link is invalid or has expired.')
+            err.status = 400
+            throw err
+        }
+        try {
+            await sendEmail({
+                to: user.emailId,
+                subject: 'Your SplitApp password was changed',
+                text: 'Your account password was just changed. If you did not make this change, contact support.'
+            })
+        } catch (emailError) {
+            logger.error(`Password reset notification failed | message: ${emailError.message}`)
+            return res.status(200).json({
+                status: 'Success',
+                message: 'Password updated, but the confirmation email could not be sent.'
+            })
+        }
+
+        res.status(200).json({ status: 'Success', message: 'Password updated. You can now sign in.' })
+    } catch (err) {
+        logger.error(`URL : ${req.originalUrl} | status : ${err.status} | message: ${err.message}`)
+        res.status(err.status || 500).json({ message: err.message })
     }
 }
 
@@ -138,8 +279,7 @@ exports.emailList = async (req, res) => {
         //check if the login user is same as the requested user 
         const userEmails = await model.User.find({
         }, {
-            emailId: 1,
-            _id: 0
+            emailId: 1
         })
         if(!userEmails) {
             var err = new Error("User does not exist!")
@@ -281,6 +421,20 @@ exports.updatePassword = async (req, res) => {
                 password: hash_password
             }
         })
+        try {
+            await sendEmail({
+                to: user.emailId,
+                subject: 'Your SplitApp password was changed',
+                text: 'Your account password was just changed. If you did not make this change, contact support.'
+            })
+        } catch (emailError) {
+            logger.error(`Password change notification failed | message: ${emailError.message}`)
+            return res.status(200).json({
+                status: 'Success',
+                message: 'Password updated, but the confirmation email could not be sent.',
+                userId: update_response
+            })
+        }
         res.status(200).json({
             status: "Success",
             message: "Password update Success",

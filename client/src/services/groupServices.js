@@ -16,8 +16,7 @@ export const createGroupService = async (data, setAlert, setAlertMessage) => {
         return create_response
     }catch(err){
         setAlert(true)
-        err.response.status === 400 || err.response.status === 401
-        ? setAlertMessage(err.response.data.message) : setAlertMessage("Oops! Something went worng")
+        setAlertMessage(err.response?.data?.message || "Oops! Something went worng")
         return false
     }
 }
@@ -73,12 +72,11 @@ export const getGroupSettleService = async(data, setAlert, setAlertMessage) => {
 
 export const settlementService = async(data, setAlert, setAlertMessage) => {
     try{
-        const settle_details = await api.makeSettle(data)
+        const settle_details = await api.createSettlementCheckout(data)
         return settle_details
     }catch(err){
         setAlert(true)
-        err.response.status === 400 || err.response.status === 401
-        ? setAlertMessage(err.response.data.message) : setAlertMessage("Oops! Something went worng")
+        setAlertMessage(err.response?.data?.message || "Oops! Something went worng")
         return false
     }
 }

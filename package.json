@@ -1,10 +1,14 @@
 {
   "name": "splitapp",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=20"
+  },
   "description": "This is a group money spliting app made with MERN stack ",
   "main": "app.js",
   "scripts": {
     "test": "npx nodemon app.js",
+    "test:unit": "node --test tests/*.test.js",
     "start": "node app.js",
     "heroku-postbuild": "cd client && npm install && npm run build",
     "dev": "concurrently \"npm test\" \"cd client && npm start\" "
@@ -27,6 +31,8 @@
     "jsonwebtoken": "^8.5.1",
     "mongoose": "^6.3.8",
     "morgan": "~1.9.1",
+    "nodemailer": "^11.1.0",
+    "stripe": "^23.4.0",
     "winston": "^3.7.2"
   },
   "devDependencies": {

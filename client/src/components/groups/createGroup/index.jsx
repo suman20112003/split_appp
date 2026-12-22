@@ -1,5 +1,5 @@
 import { LoadingButton } from '@mui/lab';
-import { Box, Chip, Container, FormControl, FormHelperText, Grid, InputLabel, MenuItem, OutlinedInput, Select, TextField, Typography } from '@mui/material'
+import { Box, Button, Chip, Container, FormControl, FormHelperText, Grid, InputLabel, MenuItem, OutlinedInput, Select, TextField, Typography } from '@mui/material'
 import { Form, FormikProvider, useFormik } from 'formik';
 import { useEffect, useState } from 'react';
 import * as Yup from 'yup';
@@ -19,6 +19,7 @@ export default function Creategroup() {
     const [emailList, setEmailList] = useState([]);
     const [alert, setAlert] = useState(false);
     const [alertMessage, setAlertMessage] = useState('');
+    const [membersLoaded, setMembersLoaded] = useState(false);
    
     //Formink schema 
     const groupSchema = Yup.object().shape({
@@ -41,7 +42,12 @@ export default function Creategroup() {
         validationSchema: groupSchema,
         onSubmit: async () => {
             const create_response = await createGroupService(values, setAlert, setAlertMessage)
-            window.location = configData.VIEW_GROUP_URL + create_response.data.Id
+            if (create_response?.data?.Id) {
+                window.location = configData.VIEW_GROUP_URL + create_response.data.Id
+            } else if (create_response) {
+                setAlert(true)
+                setAlertMessage('The server did not return a group ID. Please check your groups before trying again.')
+            }
         },
     });
 
@@ -61,18 +67,28 @@ export default function Creategroup() {
 
     
 
-    useEffect(() => {
-        const getEmails = async () => {
-            setLoading(true)
-            const response = await getEmailList()
-            var list = response.data.user
-            list.indexOf(currentUser) > -1 && list.splice(list.indexOf(currentUser), 1)
-            setEmailList(list)
+    const loadEmails = async () => {
+        setLoading(true)
+        setAlert(false)
+        setMembersLoaded(false)
+        try {
+            const response = await getEmailList(setAlert, setAlertMessage)
+            if (response && Array.isArray(response.data?.user)) {
+                setEmailList(response.data.user.filter((email) => email !== currentUser))
+                setMembersLoaded(true)
+            } else if (response) {
+                setAlert(true)
+                setAlertMessage('The server returned an invalid group member list. Please try again.')
+            }
+        } finally {
             setLoading(false)
         }
-        getEmails()
-        
-        
+    }
+
+    useEffect(() => {
+        loadEmails()
+    // The signed-in user and API authorization are fixed for the lifetime of this page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return (
@@ -83,6 +99,9 @@ export default function Creategroup() {
                         Create New group
                     </Typography>
                     <AlertBanner showAlert={alert} alertMessage={alertMessage} severity = 'error' />
+                    {!membersLoaded && (
+                        <Button onClick={loadEmails} sx={{ mb: 3 }}>Retry loading members</Button>
+                    )}
                     <FormikProvider value={formik}>
                         <Form autoComplete="off" noValidate onSubmit={handleSubmit}>
                             <Grid container spacing={3} sx={{ maxWidth: 800 }}>
@@ -188,7 +207,7 @@ export default function Creategroup() {
                                 {mdUp && <Grid item xs={0} md={9}/> }
                                                   
                                 <Grid item xs={6} md={3}>
-                                    <LoadingButton fullWidth size="large" type="submit" variant="contained" loading={isSubmitting}>
+                                    <LoadingButton fullWidth size="large" type="submit" variant="contained" loading={isSubmitting} disabled={!membersLoaded}>
                                         Create Group
                                     </LoadingButton>
                                 </Grid>

@@ -1,4 +1,4 @@
-import { Container, Stack, Typography, Box, Avatar, Grid, Link, TextField, Button, ModalManager, Modal, Snackbar, Alert } from '@mui/material'
+import { Container, Stack, Typography, Box, Avatar, Grid, Link, Button, Modal } from '@mui/material'
 import gravatarUrl from 'gravatar-url'
 import Iconify from '../Iconify'
 import useResponsive from '../../theme/hooks/useResponsive' 
@@ -11,6 +11,7 @@ import Loading from '../loading'
 import EditForm from './editUser'
 import AlertBanner from '../AlertBanner'
 import configData from '../../config.json'
+import { createStripeOnboarding } from '../../api'
 
 
 const profile = JSON.parse(localStorage.getItem('profile'))
@@ -36,6 +37,7 @@ export default function Profile() {
 
   const [changePass, setChangePass] = useState(false)
   const [editUser, setEditUser] = useState(false)
+  const [connectingStripe, setConnectingStripe] = useState(false)
 
 
   const handleAlertClose = () =>{
@@ -63,6 +65,24 @@ export default function Profile() {
 
   const apiDeleteCall = async() => {
     await deleteUser(user, setShowAlert, setAlertMessage) 
+  }
+
+  const startStripeOnboarding = async() => {
+    setConnectingStripe(true)
+    try {
+      const { data } = await createStripeOnboarding()
+      if (data.url) {
+        window.location.assign(data.url)
+      } else {
+        setShowAlert(true)
+        setAlertMessage('Stripe payouts are already connected to your account.')
+        setConnectingStripe(false)
+      }
+    } catch (error) {
+      setShowAlert(true)
+      setAlertMessage(error.response?.data?.message || 'Unable to start Stripe account setup.')
+      setConnectingStripe(false)
+    }
   }
   
   const [loading, setLoading] = useState(false);
@@ -116,6 +136,14 @@ showHomeAlert={setShowAlert} homeAlertMessage={setAlertMessage}
             onCloseHandle={handleAlertClose}/>
 
     <UserDetails firstName={user.firstName} lastName={user.lastName} emailId={user.emailId}/>
+      <Button
+        variant="outlined"
+        sx={{ width: '100%', mt: 2 }}
+        onClick={startStripeOnboarding}
+        disabled={connectingStripe}
+      >
+        {connectingStripe ? 'Opening Stripe setup...' : 'Connect or update Stripe payouts'}
+      </Button>
       <Grid container spacing={3} mt={1} justifyContent={'center'}>
         <Grid item xs={11} md={3}
          order={{xs:3, md:1}}

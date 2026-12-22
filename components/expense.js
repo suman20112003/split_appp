@@ -2,6 +2,21 @@ const model = require('../model/schema')
 const validator = require('../helper/validation');
 const logger = require('../helper/logger');
 const gorupDAO = require('./group')
+const { sendEmail } = require('../helper/emailService')
+
+const notifyExpenseMembers = async (group, expense) => {
+    const results = await Promise.allSettled(group.groupMembers.map((emailId) => sendEmail({
+        to: emailId,
+        subject: `New expense in ${group.groupName}`,
+        text: `${expense.expenseOwner} added "${expense.expenseName}" for ${expense.expenseCurrency} ${expense.expenseAmount} to ${group.groupName}.`
+    })))
+
+    for (const result of results) {
+        if (result.status === 'rejected') {
+            logger.error(`Expense notification failed | message: ${result.reason.message}`)
+        }
+    }
+}
 
 /*
 Add Expense function
@@ -51,6 +66,7 @@ exports.addExpense = async (req, res) => {
 
             //New expense is created now we need to update the split values present in the group 
             var update_response = await gorupDAO.addSplit(expense.groupId, expense.expenseAmount, expense.expenseOwner, expense.expenseMembers)
+            await notifyExpenseMembers(group, newExpense)
 
             res.status(200).json({
                 status: "Success",

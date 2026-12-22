@@ -8,18 +8,26 @@ var cors = require('cors')
 const path = require('path');
 dotenv.config()
 
+var paymentController = require('./components/payments')
 var usersRouter = require('./routes/userRouter')
 var gorupRouter = require('./routes/groupRouter')
 var expenseRouter = require('./routes/expenseRouter')
+var paymentRouter = require('./routes/paymentRouter')
 
 var app = express()
 app.use(cors())
+app.post('/api/payments/v1/webhook', express.json({
+    verify: (req, res, buffer) => {
+        req.rawBody = buffer
+    }
+}), paymentController.handleStripeWebhook)
 app.use(express.json())
 app.use(requestLogger)
 
 app.use('/api/users', usersRouter)
 app.use('/api/group', apiAuth.validateToken,gorupRouter)
 app.use('/api/expense', apiAuth.validateToken,expenseRouter)
+app.use('/api/payments', paymentRouter)
 
 if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging') {
     app.use(express.static('client/build'));

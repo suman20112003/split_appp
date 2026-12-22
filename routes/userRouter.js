@@ -15,6 +15,11 @@ router.post('/v1/register', controller.userReg)
 //User Login router 
 router.post('/v1/login', controller.userLogin)
 
+router.post('/v1/verifyEmail', controller.verifyEmail)
+router.post('/v1/resendVerification', controller.resendVerificationEmail)
+router.post('/v1/forgotPassword', controller.requestPasswordReset)
+router.post('/v1/resetPassword', controller.resetPassword)
+
 //View User router 
 router.post('/v1/view', apiAuth.validateToken,controller.viewUser)
 

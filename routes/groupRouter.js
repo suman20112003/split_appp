@@ -29,9 +29,6 @@ router.post('/v1/removeFavourite', controller.removeFavourite)
 //Settlement Calculator router 
 router.post('/v1/settlement', controller.groupBalanceSheet)
 
-//Make settlement router 
-router.post('/v1/makeSettlement', controller.makeSettlement)
-
 //Delte group router
 router.delete('/v1/delete', controller.deleteGroup)
 

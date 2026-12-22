@@ -16,6 +16,14 @@ export const loginIn = (formData) => API.post('/api/users/v1/login', formData)
 
 export const register = (formData) => API.post('/api/users/v1/register', formData)
 
+export const verifyEmail = (formData) => API.post('/api/users/v1/verifyEmail', formData)
+
+export const resendVerification = (formData) => API.post('/api/users/v1/resendVerification', formData)
+
+export const requestPasswordReset = (formData) => API.post('/api/users/v1/forgotPassword', formData)
+
+export const resetPassword = (formData) => API.post('/api/users/v1/resetPassword', formData)
+
 export const deleteUser = (formData) => API.delete('/api/users/v1/delete', {headers:accessHeader.headers,data:formData})
 
 export const updatePassword = (formData) =>API.post('/api/users/v1/updatePassword', formData, accessHeader)
@@ -62,4 +70,6 @@ export const getExpDetails = (formData) => API.post('/api/expense/v1/view', form
 
 export const getSettle = (formData) => API.post('/api/group/v1/settlement', formData, accessHeader)
 
-export const makeSettle = (formData) => API.post('/api/group/v1/makeSettlement', formData, accessHeader)
+export const createSettlementCheckout = (formData) => API.post('/api/payments/v1/settlement/checkout', formData, accessHeader)
+
+export const createStripeOnboarding = () => API.post('/api/payments/v1/connect/onboarding', {}, accessHeader)
